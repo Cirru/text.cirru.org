@@ -92,11 +92,14 @@
                 state $
                   get states :data
                   , .unwrap-or $ {} (:page |Cirru/text.cirru.org)
-                page $ let
-                    candidate $ if (map? state)
-                      .unwrap-or (get state :page) |Cirru/text.cirru.org
-                      , |Cirru/text.cirru.org
-                  if (string? candidate) candidate |Cirru/text.cirru.org
+                page $ match
+                  try-decode-map-as state $ Map Dynamic Dynamic
+                  (:ok state-map)
+                    match (get state-map :page)
+                      (:some raw)
+                        .unwrap-or (try-decode-map-as raw String) |Cirru/text.cirru.org
+                      (:none) |Cirru/text.cirru.org
+                  (:err _) |Cirru/text.cirru.org
               div
                 {} $ :style $ .merge ui/global ui/fullscreen ui/row
                 list->
@@ -278,7 +281,8 @@
                   , 'app.comp.container/MarkdownHost
               let
                   plugin linkify
-                if (fn? plugin)
+                if
+                  = |function $ js/typeof plugin
                   .use! renderer
                     fn (md _options)
                       hint-fn $ Fn MarkdownHost JsObject (-> Unit) (:features :js-ffi)
@@ -417,7 +421,7 @@
         'p-download-doc $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn p-download-doc (project-name link)
             let
-                client $ unsafe-coerce axios app.dl/AxiosHost
+                client $ js-cast axios app.dl/AxiosHost
                 token $ .unwrap-or (get-env |GITHUB_TOKEN) |
                 request $ .get client link $ js-object
                   :headers $ js-object $ |Authorization (str "|Bearer " token)
@@ -497,7 +501,7 @@
           :schema $ quote $ Fn String JsObject (-> Unit) (:features :js-ffi)
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! ()
-            if (nil? build-errors)
+            if (js-nullish? build-errors)
               do (remove-watch! *reel :changes) (clear-cache!)
                 add-watch! *reel :changes $ fn (reel prev) (render-app!)
                 reset! *reel $ typed/refresh updater @*reel schema/store
@@ -566,6 +570,7 @@
           :schema $ quote $ Fn Input
             -> $ Option Store
             :generics Input
+            :open :decode
         'store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def store
             Store :states ({}) :content |
