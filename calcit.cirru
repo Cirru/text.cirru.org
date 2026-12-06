@@ -272,7 +272,7 @@
             let
                 highlight $ js-cast hljs 'app.comp.container/HighlightJsHost
                 renderer $ js-cast
-                  new Remarkable $ js-object (:breaks true)
+                  calcit.js/new Remarkable $ js-object (:breaks true)
                     :highlight $ fn (code lang)
                       hint-fn $ Fn String String (-> String) (:features :js-ffi)
                       if (= lang |cirru)
@@ -377,7 +377,7 @@
                   first xs
                   , .unwrap-or |
                 link $ str |https://api.github.com/repos/ project-name |/readme
-              js-await $ p-download-doc project-name link
+              calcit.js/js-await $ p-download-doc project-name link
               println |Finished c "|projects... More:" $ to-lispy-string $ take xs 3
               if
                 empty? $ rest xs
@@ -414,7 +414,7 @@
                     not $ or (includes? link |/ace) (includes? link |/pygments-main)
                   map $ fn (link) (&str:replace link |https://github.com/ |)
               println "|There are " (.len repos) |projects
-              js-await $ download-projects (drop project-names 0) 1
+              calcit.js/js-await $ download-projects (drop project-names 0) 1
             , &unit
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi)
@@ -457,7 +457,7 @@
         'main! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn main! ()
             println "|Running mode:" $ if config/dev?
-              do (load-console-formatter!) |dev
+              do (calcit.js/load-console-formatter!) |dev
               , |release
             register-language! |clojure lang-clojure
             register-language! |python lang-python
