@@ -28,6 +28,52 @@
             :projects $ List app.catalog/ProjectEntry
           :examples $ []
           :schema $ quote StructDef
+        'decode-edn-str $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn decode-edn-str (m k)
+            match
+              get m $ EdnValue :tag k
+              (:some v)
+                match v
+                  (:string s) (Some s)
+                  _ None
+              (:none) None
+          :examples $ []
+          :schema $ quote $ Fn (Map EdnValue EdnValue) String
+            -> $ Option String
+        'decode-project-entry $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn decode-project-entry (item)
+            match item
+              (:map m)
+                let
+                    title $ match (decode-edn-str m |title)
+                      (:some s) s
+                      (:none) (raise "|Missing project :title")
+                    repo $ match (decode-edn-str m |repo)
+                      (:some s) s
+                      (:none) (raise "|Missing project :repo")
+                  app.catalog/ProjectEntry :name (decode-edn-str m |name) :title title :repo repo :readme (decode-edn-str m |readme) :type $ decode-edn-str m |type
+              _ $ raise "|Expected map for ProjectEntry"
+          :examples $ []
+          :schema $ quote $ Fn EdnValue (-> ProjectEntry)
+        'decode-project-section $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn decode-project-section (item)
+            match item
+              (:map m)
+                let
+                    title $ match (decode-edn-str m |title)
+                      (:some s) s
+                      (:none) (raise "|Missing section :title")
+                    projects $ match
+                      get m $ EdnValue :tag |projects
+                      (:some v)
+                        match v
+                          (:list xs) (map xs decode-project-entry)
+                          _ $ raise "|Expected list for :projects"
+                      (:none) (raise "|Missing section :projects")
+                  app.catalog/ProjectSection :title title :projects projects
+              _ $ raise "|Expected map for ProjectSection"
+          :examples $ []
+          :schema $ quote $ Fn EdnValue (-> ProjectSection)
         'inline $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defmacro inline (path)
             read-file $ str |data/ path
@@ -37,9 +83,14 @@
             :capabilities :fs-read
         'projects-list $ %{} 'CodeEntry (:doc |)
           :code $ quote $ def projects-list
-            decode-map-as
-              parse-cirru-edn $ inline |projects.cirru
-              List app.catalog/ProjectSection
+            match
+              edn:parse $ inline |projects.cirru
+              (:ok v)
+                match v
+                  (:list xs) (map xs decode-project-section)
+                  _ $ raise "|Expected list for projects.cirru"
+              (:err msg)
+                raise $ str "|Failed to parse projects.cirru: " msg
           :examples $ []
           :schema $ quote $ List ProjectSection
       :ns $ %{} 'NsEntry (:doc |)
@@ -93,11 +144,13 @@
                   get states :data
                   , .unwrap-or $ {} (:page |Cirru/text.cirru.org)
                 page $ match
-                  try-decode-map-as state $ Map Dynamic Dynamic
+                  try-decode-map-as state $ Map respo.schema/CoordKey app.schema/StateValue
                   (:ok state-map)
                     match (get state-map :page)
                       (:some raw)
-                        .unwrap-or (try-decode-map-as raw String) |Cirru/text.cirru.org
+                        match raw
+                          (String p) p
+                          _ |Cirru/text.cirru.org
                       (:none) |Cirru/text.cirru.org
                   (:err _) |Cirru/text.cirru.org
               div
@@ -270,15 +323,15 @@
         'render-markdown $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn render-markdown (text)
             let
-                highlight $ js-cast hljs 'app.comp.container/HighlightJsHost
+                highlight $ js-cast hljs app.comp.container/HighlightJsHost
                 renderer $ js-cast
                   calcit.js/new Remarkable $ js-object (:breaks true)
                     :highlight $ fn (code lang)
                       hint-fn $ Fn String String (-> String) (:features :js-ffi)
                       if (= lang |cirru)
-                        decode-map-as (cirru-color/generate code) 'String
+                        decode-map-as (cirru-color/generate code) String
                         .-value $ .highlight-auto highlight code
-                  , 'app.comp.container/MarkdownHost
+                  , app.comp.container/MarkdownHost
               let
                   plugin linkify
                 if
@@ -286,7 +339,9 @@
                   .use! renderer
                     fn (md _options)
                       hint-fn $ Fn MarkdownHost JsObject (-> Unit) (:features :js-ffi)
-                      plugin md
+                      let
+                          apply-plugin $ js-cast plugin $ Fn MarkdownHost (-> Unit)
+                        apply-plugin md
                       , &unit
                     js-object
                   raise "|Expected Remarkable linkify plugin function"
@@ -505,8 +560,12 @@
               do (remove-watch! *reel :changes) (clear-cache!)
                 add-watch! *reel :changes $ fn (reel prev) (render-app!)
                 reset! *reel $ typed/refresh updater @*reel schema/store
-                hud! |ok~ |Ok
-              hud! |error build-errors
+                let
+                    show-ok! $ js-cast hud! $ Fn String String (-> Unit)
+                  show-ok! |ok~ |Ok
+              let
+                  show-err! $ js-cast hud! $ Fn String (JsNullish JsObject) (-> Unit)
+                show-err! |error build-errors
             , &unit
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
@@ -549,21 +608,23 @@
             :hydrate-storage app.schema/Store
           :examples $ []
           :schema $ quote EnumDef
+        'StateValue $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defunion StateValue Bool Number String Tag (List StateValue) (Map respo.schema/CoordKey StateValue)
+          :examples $ []
+          :schema $ quote UnionDef
         'Store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defstruct Store
-            :states $ Map Dynamic Dynamic
+            :states $ Map respo.schema/CoordKey app.schema/StateValue
             :content String
           :examples $ []
           :schema $ quote StructDef
         'decode-store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn decode-store (data)
-            if (struct? data)
-              if (&struct:matches? data Store)
-                struct-match data
-                  Store stored $ Some stored
-                  _ other None
-                , None
-              match (try-decode-map-as data Store)
+            let
+                fields $ match (try-struct->map data)
+                  (:some m) m
+                  (:none) data
+              match (try-decode-map-as fields Store)
                 (:ok stored) (Some stored)
                 (:err _) None
           :examples $ []
@@ -586,7 +647,7 @@
               (:states cursor s)
                 assoc store :states $ decode-map-as
                   update-state-tree (:states store) cursor s
-                  Map Dynamic Dynamic
+                  Map respo.schema/CoordKey app.schema/StateValue
               (:content data) (assoc store :content data)
               (:hydrate-storage data) data
           :examples $ []
