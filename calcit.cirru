@@ -76,7 +76,9 @@
           :schema $ quote $ Fn EdnValue (-> ProjectSection)
         'inline $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defmacro inline (path)
-            read-file $ str |data/ path
+            let
+                full-path $ str |data/ path
+              quasiquote $ include-text ~full-path
           :examples $ []
           :schema $ quote $ Macro (Expr String)
             -> $ Expr String
@@ -178,7 +180,7 @@
                                 div
                                   {}
                                     :on-click $ fn (e d!)
-                                      hint-fn $ Fn respo.schema/RespoEvent
+                                      fn-type $ Fn respo.schema/RespoEvent
                                         Fn app.schema/Op $ -> Unit
                                         -> Unit
                                       d! $ app.schema/Op :states cursor $ {} (:page project-name)
@@ -199,7 +201,7 @@
                     :class-name |about
                     :innerHTML $ render-markdown $ .unwrap-or (get projects-dict page) "|No README. Probably a forked project."
                     :on-click $ fn (e d!)
-                      hint-fn $ Fn respo.schema/RespoEvent
+                      fn-type $ Fn respo.schema/RespoEvent
                         Fn app.schema/Op $ -> Unit
                         -> Unit
                         :features :js-ffi
@@ -214,7 +216,9 @@
             :features :state
         'inline $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defmacro inline (path)
-            read-file $ str |data/ path
+            let
+                full-path $ str |data/ path
+              quasiquote $ include-text ~full-path
           :examples $ []
           :schema $ quote $ Macro (Expr String)
             -> $ Expr String
@@ -327,7 +331,7 @@
                 renderer $ js-cast
                   calcit.js/new Remarkable $ js-object (:breaks true)
                     :highlight $ fn (code lang)
-                      hint-fn $ Fn String String (-> String) (:features :js-ffi)
+                      fn-type $ Fn String String (-> String) (:features :js-ffi)
                       if (= lang |cirru)
                         decode-map-as (cirru-color/generate code) String
                         .-value $ .highlight-auto highlight code
@@ -338,7 +342,7 @@
                   = |function $ js/typeof plugin
                   .use! renderer
                     fn (md _options)
-                      hint-fn $ Fn MarkdownHost JsObject (-> Unit) (:features :js-ffi)
+                      fn-type $ Fn MarkdownHost JsObject (-> Unit) (:features :js-ffi)
                       let
                           apply-plugin $ js-cast plugin $ Fn MarkdownHost (-> Unit)
                         apply-plugin md
@@ -426,7 +430,7 @@
           :schema $ quote Trait
         'download-projects $ %{} 'CodeEntry (:doc |)
           :code $ quote $ fn (xs c)
-            hint-fn $ Fn (List String) Number (-> Bool) (:features :js-ffi) (:async)
+            fn-type $ Fn (List String) Number (-> Bool) (:features :js-ffi) (:async)
             let
                 project-name $
                   first xs
@@ -459,7 +463,7 @@
           :schema $ quote $ Fn String JsObject (-> Unit) (:features :js-ffi)
         'main! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn main! ()
-            hint-fn $ Fn (-> Unit) (:features :js-ffi) (:async)
+            fn-type $ Fn (-> Unit) (:features :js-ffi) (:async)
             let
                 repos $ mapcat app.catalog/projects-list $ fn (section)
                   map (:projects section)
@@ -506,6 +510,7 @@
             when config/dev? $ println |Dispatch: op
             reset! *reel $ typed/record-op updater @*reel op (generate-id!)
               :timestamp $ js-ffi.shared/date-now-snapshot
+            render-app!
             , &unit
           :examples $ []
           :schema $ quote $ Fn schema/Op (-> Unit) (:features :io :js-ffi :state)
@@ -520,13 +525,6 @@
             register-language! |elixir lang-elixir
             register-language! |haskell lang-haskell
             render-app!
-            add-watch! *reel :changes $ fn (r p) (render-app!)
-            ; js/window.addEventListener |beforeunload persist-storage!
-            ; flipped js/setInterval 60 persist-storage!
-            ; let
-              (raw (js/localStorage.getItem (:storage-key config/site)))
-              when (some? raw)
-                dispatch! :hydrate-storage $ format-cirru-edn raw
             println "|App started."
           :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
@@ -538,6 +536,7 @@
         'on-control! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn on-control! (control)
             reset! *reel $ typed/apply-control updater @*reel control
+            render-app!
             , &unit
           :examples $ []
           :schema $ quote $ Fn typed/Control (-> Unit) (:features :io :js-ffi :state)
@@ -557,9 +556,9 @@
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! ()
             if (js-nullish? build-errors)
-              do (remove-watch! *reel :changes) (clear-cache!)
-                add-watch! *reel :changes $ fn (reel prev) (render-app!)
+              do (clear-cache!)
                 reset! *reel $ typed/refresh updater @*reel schema/store
+                render-app!
                 let
                     show-ok! $ js-cast hud! $ Fn String String (-> Unit)
                   show-ok! |ok~ |Ok
