@@ -3,32 +3,29 @@
   :about "|Machine-generated snapshot. Do not edit directly — changes will be overwritten. Use `calcit query` to inspect and `calcit edit`/`calcit tree` to modify. Run `calcit docs agents --contract` before mutations; use `--full` for first orientation or changed contract digest. Manual edits must follow format and schema conventions, then run `calcit edit format`."
   :package |app
   :entries $ {}
-    :default $ {} (:description |) (:init-fn 'app.main/main!) (:mode :js) (:reload-fn 'app.main/reload!) (:target :browser)
+    :default $ {} (:init-fn 'app.main/main!) (:mode :js) (:reload-fn 'app.main/reload!) (:target :browser)
       :feature-policy $ {} $ :js-ffi :error
       :modules $ [] |respo.calcit/ |respo-ui.calcit/ |respo-markdown.calcit/ |reel.calcit/ |js-ffi/
       :type-slots $ {} $ :dispatch-op 'app.schema/Op
     :downloader $ {} (:description "|Generate project download metadata") (:init-fn 'app.dl/main!) (:mode :js) (:reload-fn 'app.dl/main!) (:target :node)
       :feature-policy $ {} $ :js-ffi :error
       :modules $ [] |js-ffi/
-      :type-slots $ {}
   :files $ {}
     'app.catalog $ %{} 'FileEntry
       :defs $ {}
-        'ProjectEntry $ %{} 'CodeEntry (:doc |)
+        'ProjectEntry $ %{} 'CodeEntry
           :code $ quote $ defstruct ProjectEntry
             :name $ Option String
             :title String
             :repo String
             :readme $ Option String
             :type $ Option String
-          :examples $ []
           :schema $ quote StructDef
-        'ProjectSection $ %{} 'CodeEntry (:doc |)
+        'ProjectSection $ %{} 'CodeEntry
           :code $ quote $ defstruct ProjectSection (:title String)
             :projects $ List app.catalog/ProjectEntry
-          :examples $ []
           :schema $ quote StructDef
-        'decode-edn-str $ %{} 'CodeEntry (:doc |)
+        'decode-edn-str $ %{} 'CodeEntry
           :code $ quote $ defn decode-edn-str (m k)
             match
               get m $ EdnValue :tag k
@@ -37,10 +34,9 @@
                   (:string s) (Some s)
                   _ None
               (:none) None
-          :examples $ []
           :schema $ quote $ Fn (Map EdnValue EdnValue) String
             -> $ Option String
-        'decode-project-entry $ %{} 'CodeEntry (:doc |)
+        'decode-project-entry $ %{} 'CodeEntry
           :code $ quote $ defn decode-project-entry (item)
             match item
               (:map m)
@@ -53,9 +49,8 @@
                       (:none) (raise "|Missing project :repo")
                   app.catalog/ProjectEntry :name (decode-edn-str m |name) :title title :repo repo :readme (decode-edn-str m |readme) :type $ decode-edn-str m |type
               _ $ raise "|Expected map for ProjectEntry"
-          :examples $ []
           :schema $ quote $ Fn EdnValue (-> ProjectEntry)
-        'decode-project-section $ %{} 'CodeEntry (:doc |)
+        'decode-project-section $ %{} 'CodeEntry
           :code $ quote $ defn decode-project-section (item)
             match item
               (:map m)
@@ -72,18 +67,16 @@
                       (:none) (raise "|Missing section :projects")
                   app.catalog/ProjectSection :title title :projects projects
               _ $ raise "|Expected map for ProjectSection"
-          :examples $ []
           :schema $ quote $ Fn EdnValue (-> ProjectSection)
-        'inline $ %{} 'CodeEntry (:doc |)
+        'inline $ %{} 'CodeEntry
           :code $ quote $ defmacro inline (path)
             let
                 full-path $ str |data/ path
               quasiquote $ include-text ~full-path
-          :examples $ []
           :schema $ quote $ Macro (Expr String)
             -> $ Expr String
             :capabilities :fs-read
-        'projects-list $ %{} 'CodeEntry (:doc |)
+        'projects-list $ %{} 'CodeEntry
           :code $ quote $ def projects-list
             match
               edn:parse $ inline |projects.cirru
@@ -93,47 +86,41 @@
                   _ $ raise "|Expected list for projects.cirru"
               (:err msg)
                 raise $ str "|Failed to parse projects.cirru: " msg
-          :examples $ []
           :schema $ quote $ List ProjectSection
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.catalog
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.catalog
     'app.comp.container $ %{} 'FileEntry
       :defs $ {}
-        'ElementTagHost $ %{} 'CodeEntry (:doc |)
+        'ElementTagHost $ %{} 'CodeEntry
           :code $ quote $ deftrait ElementTagHost (:tag-name 'String)
-          :examples $ []
           :ffi $ {} (:backend :js) (:kind :external-object) (:target :browser)
             :names $ {} $ :tag-name |tagName
           :schema $ quote Trait
-        'HighlightJsHost $ %{} 'CodeEntry (:doc |)
+        'HighlightJsHost $ %{} 'CodeEntry
           :code $ quote $ deftrait HighlightJsHost
             .highlight-auto $ Fn app.comp.container/HighlightJsHost String $ -> app.comp.container/HighlightResultHost
-          :examples $ []
           :ffi $ {} (:backend :js) (:kind :external-object) (:target :browser)
             :names $ {} $ :highlight-auto |highlightAuto
           :schema $ quote Trait
-        'HighlightResultHost $ %{} 'CodeEntry (:doc |)
+        'HighlightResultHost $ %{} 'CodeEntry
           :code $ quote $ deftrait HighlightResultHost (:value 'String)
-          :examples $ []
           :ffi $ {} (:backend :js) (:kind :external-object) (:target :browser)
           :schema $ quote Trait
-        'LinkTargetHost $ %{} 'CodeEntry (:doc |)
+        'LinkTargetHost $ %{} 'CodeEntry
           :code $ quote $ deftrait LinkTargetHost (:tag-name 'String) (:href 'String)
-          :examples $ []
           :ffi $ {} (:backend :js) (:kind :external-object) (:target :browser)
             :names $ {} $ :tag-name |tagName
           :schema $ quote Trait
-        'MarkdownHost $ %{} 'CodeEntry (:doc |)
+        'MarkdownHost $ %{} 'CodeEntry
           :code $ quote $ deftrait MarkdownHost
             .render $ Fn app.comp.container/MarkdownHost String $ -> String
             .use! $ Fn app.comp.container/MarkdownHost
               Fn app.comp.container/MarkdownHost JsObject $ -> Unit
               , JsObject $ -> app.comp.container/MarkdownHost
-          :examples $ []
           :ffi $ {} (:backend :js) (:kind :external-object) (:target :browser)
             :names $ {} $ :use! |use
           :schema $ quote Trait
-        'comp-container $ %{} 'CodeEntry (:doc |)
+        'comp-container $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-container (reel on-control!)
             let
                 store $ :store reel
@@ -209,21 +196,19 @@
                 if dev?
                   Some $ comp-typed-reel (>> states :reel) reel ({}) on-control!
                   , None
-          :examples $ []
           :schema $ quote $ Fn (reel.typed/State app.schema/Op app.schema/Store)
             Fn reel.typed/Control (-> Unit) (:features :io :state)
             -> respo.schema/Component
             :features :state
-        'inline $ %{} 'CodeEntry (:doc |)
+        'inline $ %{} 'CodeEntry
           :code $ quote $ defmacro inline (path)
             let
                 full-path $ str |data/ path
               quasiquote $ include-text ~full-path
-          :examples $ []
           :schema $ quote $ Macro (Expr String)
             -> $ Expr String
             :capabilities :fs-read
-        'open-link-from-event! $ %{} 'CodeEntry (:doc |)
+        'open-link-from-event! $ %{} 'CodeEntry
           :code $ quote $ defn open-link-from-event! (data)
             let
                 event $ js-ffi.browser/event-host $ :event data
@@ -238,10 +223,9 @@
                     , &unit
                 (:none) &unit
               , &unit
-          :examples $ []
           :ffi $ {} (:backend :js) (:target :browser)
           :schema $ quote $ Fn respo.schema/RespoEvent (-> Unit) (:features :js-ffi)
-        'projects-dict $ %{} 'CodeEntry (:doc |)
+        'projects-dict $ %{} 'CodeEntry
           :code $ quote $ def projects-dict
             {}
               |Cirru/parser.ex $ inline |files/Cirru/parser.ex.md
@@ -322,9 +306,8 @@
               |Cirru/codemirror-cirru $ inline |files/Cirru/codemirror-cirru.md
               |Cirru/CirruSepal.jl $ inline |files/Cirru/CirruSepal.jl.md
               |Cirru/jiuzhang-lang $ inline |files/Cirru/jiuzhang-lang.md
-          :examples $ []
           :schema $ quote $ Map String String
-        'render-markdown $ %{} 'CodeEntry (:doc |)
+        'render-markdown $ %{} 'CodeEntry
           :code $ quote $ defn render-markdown (text)
             let
                 highlight $ js-cast hljs app.comp.container/HighlightJsHost
@@ -350,74 +333,65 @@
                     js-object
                   raise "|Expected Remarkable linkify plugin function"
               .render renderer text
-          :examples $ []
           :ffi $ {} (:backend :js) (:target :browser)
           :schema $ quote $ Fn String (-> String) (:features :js-ffi)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.comp.container
-          :require
-            respo-ui.core :refer $ hsl
-            respo-ui.core :as ui
-            respo.core :refer $ defcomp >> list-> <> div button textarea span input a
-            respo.comp.space :refer $ =<
-            reel.comp.reel :refer $ comp-typed-reel
-            respo-md.comp.md :refer $ comp-md
-            app.config :refer $ dev?
-            |remarkable :refer $ Remarkable
-            |remarkable/linkify :refer $ linkify
-            |cirru-color :as cirru-color
-            |highlight.js :default hljs
-            applied-science.js-interop :as j
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.comp.container $ :require
+          respo-ui.core :refer $ hsl
+          respo-ui.core :as ui
+          respo.core :refer $ defcomp >> list-> <> div button textarea span input a
+          respo.comp.space :refer $ =<
+          reel.comp.reel :refer $ comp-typed-reel
+          respo-md.comp.md :refer $ comp-md
+          app.config :refer $ dev?
+          |remarkable :refer $ Remarkable
+          |remarkable/linkify :refer $ linkify
+          |cirru-color :as cirru-color
+          |highlight.js :default hljs
+          applied-science.js-interop :as j
     'app.config $ %{} 'FileEntry
       :defs $ {}
-        'cdn? $ %{} 'CodeEntry (:doc |)
+        'cdn? $ %{} 'CodeEntry
           :code $ quote $ defn cdn? ()
             = |true $ .unwrap-or (get-env |cdn) |false
-          :examples $ []
           :schema $ quote $ Fn (-> Bool) (:features :io)
-        'dev? $ %{} 'CodeEntry (:doc |)
+        'dev? $ %{} 'CodeEntry
           :code $ quote $ def dev?
             = |dev $
               get-env |mode
               , .unwrap-or |release
-          :examples $ []
           :schema $ quote Bool
-        'site $ %{} 'CodeEntry (:doc |)
+        'site $ %{} 'CodeEntry
           :code $ quote $ def site
             {} (:dev-ui |http://localhost:8100/main-fonts.css) (:release-ui |http://cdn.tiye.me/favored-fonts/main-fonts.css) (:cdn-url |http://cdn.tiye.me/text.cirru.org/)
               :title "|Cirru is a indentation-based grammar for programming"
               :icon |http://cdn.tiye.me/logo/cirru.png
               :storage-key |text.cirru.org
-          :examples $ []
           :schema $ quote $ Map Tag String
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.config
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.config
     'app.dl $ %{} 'FileEntry
       :defs $ {}
-        'AxiosDataHost $ %{} 'CodeEntry (:doc |)
+        'AxiosDataHost $ %{} 'CodeEntry
           :code $ quote $ deftrait AxiosDataHost (:content 'String)
-          :examples $ []
           :ffi $ {} (:backend :js) (:kind :external-object) (:target :node)
           :schema $ quote Trait
-        'AxiosHost $ %{} 'CodeEntry (:doc |)
+        'AxiosHost $ %{} 'CodeEntry
           :code $ quote $ deftrait AxiosHost
             .get $ Fn app.dl/AxiosHost String JsObject $ -> app.dl/NodePromiseHost
-          :examples $ []
           :ffi $ {} (:backend :js) (:kind :external-object) (:target :node)
           :schema $ quote Trait
-        'AxiosResponseHost $ %{} 'CodeEntry (:doc |)
+        'AxiosResponseHost $ %{} 'CodeEntry
           :code $ quote $ deftrait AxiosResponseHost (:data 'app.dl/AxiosDataHost)
-          :examples $ []
           :ffi $ {} (:backend :js) (:kind :external-object) (:target :node)
           :schema $ quote Trait
-        'BufferHost $ %{} 'CodeEntry (:doc |)
+        'BufferHost $ %{} 'CodeEntry
           :code $ quote $ deftrait BufferHost
             .to-string $ Fn app.dl/BufferHost String $ -> String
-          :examples $ []
           :ffi $ {} (:backend :js) (:kind :external-object) (:target :node)
             :names $ {} $ :to-string |toString
           :schema $ quote Trait
-        'NodePromiseHost $ %{} 'CodeEntry (:doc |)
+        'NodePromiseHost $ %{} 'CodeEntry
           :code $ quote $ deftrait NodePromiseHost
             .then $ Fn app.dl/NodePromiseHost
               Fn app.dl/AxiosResponseHost $ -> Unit
@@ -425,10 +399,9 @@
             .catch $ Fn app.dl/NodePromiseHost
               Fn JsObject $ -> Unit
               -> app.dl/NodePromiseHost
-          :examples $ []
           :ffi $ {} (:backend :js) (:kind :external-object) (:target :node)
           :schema $ quote Trait
-        'download-projects $ %{} 'CodeEntry (:doc |)
+        'download-projects $ %{} 'CodeEntry
           :code $ quote $ fn (xs c)
             fn-type $ Fn (List String) Number (-> Bool) (:features :js-ffi) (:async)
             let
@@ -442,10 +415,9 @@
                 empty? $ rest xs
                 do (println "|All finished.") true
                 recur (rest xs) (inc c)
-          :examples $ []
           :ffi $ {} (:backend :js) (:target :node)
           :schema $ quote $ Fn (List String) Number (-> Bool) (:features :io :js-ffi)
-        'handle-download-response $ %{} 'CodeEntry (:doc |)
+        'handle-download-response $ %{} 'CodeEntry
           :code $ quote $ defn handle-download-response (project-name response)
             let
                 content $ .-content $ .-data response
@@ -453,15 +425,13 @@
               fs/writeFileSync (str |data/files/ project-name |.md) (.to-string buffer |utf8)
               println |Wrote-to project-name
               , &unit
-          :examples $ []
           :ffi $ {} (:backend :js) (:target :node)
           :schema $ quote $ Fn String AxiosResponseHost (-> Unit) (:features :io :js-ffi)
-        'log-download-error $ %{} 'CodeEntry (:doc |)
+        'log-download-error $ %{} 'CodeEntry
           :code $ quote $ defn log-download-error (link error) (js/console.error "|Failed to download README:" link) &unit
-          :examples $ []
           :ffi $ {} (:backend :js) (:target :node)
           :schema $ quote $ Fn String JsObject (-> Unit) (:features :js-ffi)
-        'main! $ %{} 'CodeEntry (:doc |)
+        'main! $ %{} 'CodeEntry
           :code $ quote $ defn main! ()
             fn-type $ Fn (-> Unit) (:features :js-ffi) (:async)
             let
@@ -475,9 +445,8 @@
               println "|There are " (.len repos) |projects
               calcit.js/js-await $ download-projects (drop project-names 0) 1
             , &unit
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi)
-        'p-download-doc $ %{} 'CodeEntry (:doc |)
+        'p-download-doc $ %{} 'CodeEntry
           :code $ quote $ defn p-download-doc (project-name link)
             let
                 client $ js-cast axios app.dl/AxiosHost
@@ -486,35 +455,30 @@
                   :headers $ js-object $ |Authorization (str "|Bearer " token)
                 handled $ .then request $ fn (response) (handle-download-response project-name response)
               .catch handled $ fn (error) (log-download-error link error)
-          :examples $ []
           :ffi $ {} (:backend :js) (:target :node)
           :schema $ quote $ Fn String String (-> NodePromiseHost) (:features :io :js-ffi)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.dl
-          :require (|axios :default axios) (|fs :as fs)
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.dl $ :require (|axios :default axios) (|fs :as fs)
     'app.main $ %{} 'FileEntry
       :defs $ {}
-        '*reel $ %{} 'CodeEntry (:doc |)
+        '*reel $ %{} 'CodeEntry
           :code $ quote $ defref *reel (typed/new-reel schema/store)
-          :examples $ []
           :schema $ quote $ Ref (typed/State schema/Op schema/Store)
-        'HighlightHost $ %{} 'CodeEntry (:doc |)
+        'HighlightHost $ %{} 'CodeEntry
           :code $ quote $ deftrait HighlightHost
             .register-language! $ Fn app.main/HighlightHost String JsObject $ -> Unit
-          :examples $ []
           :ffi $ {} (:backend :js) (:kind :external-object) (:target :browser)
             :names $ {} $ :register-language! |registerLanguage
           :schema $ quote Trait
-        'dispatch! $ %{} 'CodeEntry (:doc |)
+        'dispatch! $ %{} 'CodeEntry
           :code $ quote $ defn dispatch! (op)
             when config/dev? $ println |Dispatch: op
             reset! *reel $ typed/record-op updater @*reel op (generate-id!)
               :timestamp $ js-ffi.shared/date-now-snapshot
             render-app!
             , &unit
-          :examples $ []
           :schema $ quote $ Fn schema/Op (-> Unit) (:features :io :js-ffi :state)
-        'main! $ %{} 'CodeEntry (:doc |)
+        'main! $ %{} 'CodeEntry
           :code $ quote $ defn main! ()
             println "|Running mode:" $ if config/dev?
               do (calcit.js/load-console-formatter!) |dev
@@ -526,34 +490,29 @@
             register-language! |haskell lang-haskell
             render-app!
             println "|App started."
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-        'mount-target $ %{} 'CodeEntry (:doc |)
+        'mount-target $ %{} 'CodeEntry
           :code $ quote $ def mount-target
             .unwrap $ query-selector |.app
-          :examples $ []
           :schema $ quote respo.dom/DomElement
-        'on-control! $ %{} 'CodeEntry (:doc |)
+        'on-control! $ %{} 'CodeEntry
           :code $ quote $ defn on-control! (control)
             reset! *reel $ typed/apply-control updater @*reel control
             render-app!
             , &unit
-          :examples $ []
           :schema $ quote $ Fn typed/Control (-> Unit) (:features :io :js-ffi :state)
-        'persist-storage! $ %{} 'CodeEntry (:doc |)
+        'persist-storage! $ %{} 'CodeEntry
           :code $ quote $ defn persist-storage! ()
             js-ffi.browser/storage-set!
               .unwrap $ get config/site :storage-key
               format-cirru-edn $ :store @*reel
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :js-ffi :state)
-        'register-language! $ %{} 'CodeEntry (:doc |)
+        'register-language! $ %{} 'CodeEntry
           :code $ quote $ defn register-language! (name language)
             .register-language! (js-cast hljs 'app.main/HighlightHost) name language
-          :examples $ []
           :ffi $ {} (:backend :js) (:target :browser)
           :schema $ quote $ Fn String JsObject (-> Unit) (:features :js-ffi)
-        'reload! $ %{} 'CodeEntry (:doc |)
+        'reload! $ %{} 'CodeEntry
           :code $ quote $ defn reload! ()
             if (js-nullish? build-errors)
               do (clear-cache!)
@@ -566,58 +525,51 @@
                   show-err! $ js-cast hud! $ Fn String (JsNullish JsObject) (-> Unit)
                 show-err! |error build-errors
             , &unit
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-        'render-app! $ %{} 'CodeEntry (:doc |)
+        'render-app! $ %{} 'CodeEntry
           :code $ quote $ defn render-app! ()
             render-with! mount-target
               fn () $ comp-container @*reel on-control!
               , dispatch!
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :state)
-        'snippets $ %{} 'CodeEntry (:doc |)
+        'snippets $ %{} 'CodeEntry
           :code $ quote $ defn snippets ()
             println $ config/cdn?
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.main
-          :require
-            respo.core :refer $ render-with! clear-cache!
-            app.comp.container :refer $ comp-container
-            app.updater :refer $ updater
-            app.schema :as schema
-            app.config :as config
-            |highlight.js :default hljs
-            |highlight.js/lib/languages/clojure :default lang-clojure
-            |highlight.js/lib/languages/bash :default lang-bash
-            |highlight.js/lib/languages/python :default lang-python
-            |highlight.js/lib/languages/elixir :default lang-elixir
-            |highlight.js/lib/languages/haskell :default lang-haskell
-            |./calcit.build-errors :default build-errors
-            |bottom-tip :default hud!
-            reel.typed :as typed
-            respo.ffi.browser :refer $ query-selector
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.main $ :require
+          respo.core :refer $ render-with! clear-cache!
+          app.comp.container :refer $ comp-container
+          app.updater :refer $ updater
+          app.schema :as schema
+          app.config :as config
+          |highlight.js :default hljs
+          |highlight.js/lib/languages/clojure :default lang-clojure
+          |highlight.js/lib/languages/bash :default lang-bash
+          |highlight.js/lib/languages/python :default lang-python
+          |highlight.js/lib/languages/elixir :default lang-elixir
+          |highlight.js/lib/languages/haskell :default lang-haskell
+          |./calcit.build-errors :default build-errors
+          |bottom-tip :default hud!
+          reel.typed :as typed
+          respo.ffi.browser :refer $ query-selector
     'app.schema $ %{} 'FileEntry
       :defs $ {}
-        'Op $ %{} 'CodeEntry (:doc |)
+        'Op $ %{} 'CodeEntry
           :code $ quote $ defenum Op
             :states (List respo.schema/CoordKey) (Map Tag String)
             :content String
             :hydrate-storage app.schema/Store
-          :examples $ []
           :schema $ quote EnumDef
-        'StateValue $ %{} 'CodeEntry (:doc |)
+        'StateValue $ %{} 'CodeEntry
           :code $ quote $ defunion StateValue Bool Number String Tag (List StateValue) (Map respo.schema/CoordKey StateValue)
-          :examples $ []
           :schema $ quote UnionDef
-        'Store $ %{} 'CodeEntry (:doc |)
+        'Store $ %{} 'CodeEntry
           :code $ quote $ defstruct Store
             :states $ Map respo.schema/CoordKey app.schema/StateValue
             :content String
-          :examples $ []
           :schema $ quote StructDef
-        'decode-store $ %{} 'CodeEntry (:doc |)
+        'decode-store $ %{} 'CodeEntry
           :code $ quote $ defn decode-store (data)
             let
                 fields $ match (try-struct->map data)
@@ -626,21 +578,19 @@
               match (try-decode-map-as fields Store)
                 (:ok stored) (Some stored)
                 (:err _) None
-          :examples $ []
           :schema $ quote $ Fn Input
             -> $ Option Store
             :generics Input
             :open :decode
-        'store $ %{} 'CodeEntry (:doc |)
+        'store $ %{} 'CodeEntry
           :code $ quote $ def store
             Store :states ({}) :content |
-          :examples $ []
           :schema $ quote Store
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.schema
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.schema
     'app.updater $ %{} 'FileEntry
       :defs $ {} $ 'updater
-        %{} 'CodeEntry (:doc |)
+        %{} 'CodeEntry
           :code $ quote $ defn updater (store op op-id op-time)
             match op
               (:states cursor s)
@@ -649,7 +599,6 @@
                   Map respo.schema/CoordKey app.schema/StateValue
               (:content data) (assoc store :content data)
               (:hydrate-storage data) data
-          :examples $ []
           :schema $ quote $ Fn Store Op String Number (-> Store)
           :tests $ [] $ %{} 'TestEntry (:name |nominal-store-operations)
             :code $ quote $ let
@@ -658,8 +607,7 @@
                 hydrated $ Store :states ({}) :content |restored
               assert= (assoc initial :content |hello) content-store
               assert= hydrated $ updater content-store (Op :hydrate-storage hydrated) |hydrate-op 2
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns app.updater
-          :require
-            respo.cursor :refer $ update-state-tree
-            app.schema :refer $ Op Store
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns app.updater $ :require
+          respo.cursor :refer $ update-state-tree
+          app.schema :refer $ Op Store
