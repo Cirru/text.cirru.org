@@ -3,13 +3,13 @@
   :about "|Machine-generated snapshot. Do not edit directly — changes will be overwritten. Use `calcit query` to inspect and `calcit edit`/`calcit tree` to modify. Run `calcit docs agents --contract` before mutations; use `--full` for first orientation or changed contract digest. Manual edits must follow format and schema conventions, then run `calcit edit format`."
   :package |app
   :entries $ {}
-    :default $ {} (:init-fn 'app.main/main!) (:mode :js) (:reload-fn 'app.main/reload!) (:target :browser)
+    :default $ {} (:init-fn 'app.main/main!) (:reload-fn 'app.main/reload!) (:target :browser)
       :feature-policy $ {} $ :js-ffi :error
-      :modules $ [] |respo.calcit/ |respo-ui.calcit/ |respo-markdown.calcit/ |reel.calcit/ |js-ffi/
+      :modules $ []
       :type-slots $ {} $ :dispatch-op 'app.schema/Op
-    :downloader $ {} (:description "|Generate project download metadata") (:init-fn 'app.dl/main!) (:mode :js) (:reload-fn 'app.dl/main!) (:target :node)
+    :downloader $ {} (:description "|Generate project download metadata") (:init-fn 'app.dl/main!) (:reload-fn 'app.dl/main!) (:target :node)
       :feature-policy $ {} $ :js-ffi :error
-      :modules $ [] |js-ffi/
+      :modules $ []
   :files $ {}
     'app.catalog $ %{} 'FileEntry
       :defs $ {}
@@ -75,7 +75,6 @@
               quasiquote $ include-text ~full-path
           :schema $ quote $ Macro (Expr String)
             -> $ Expr String
-            :capabilities :fs-read
         'projects-list $ %{} 'CodeEntry
           :code $ quote $ def projects-list
             match
@@ -125,23 +124,14 @@
             let
                 store $ :store reel
                 states $ :states store
-                cursor $ decode-map-as
-                    get states :cursor
-                    , .unwrap-or $ []
-                  List respo.schema/CoordKey
-                state $
-                  get states :data
-                  , .unwrap-or $ {} (:page |Cirru/text.cirru.org)
-                page $ match
-                  try-decode-map-as state $ Map respo.schema/CoordKey app.schema/StateValue
-                  (:ok state-map)
-                    match (get state-map :page)
-                      (:some raw)
-                        match raw
-                          (String p) p
-                          _ |Cirru/text.cirru.org
-                      (:none) |Cirru/text.cirru.org
-                  (:err _) |Cirru/text.cirru.org
+                bound-states $ bind-states-op states $ fn (cursor value)
+                  fn-type $ Fn (List respo.schema/CoordKey) (Map Tag String) (-> app.schema/Op) (:features :state)
+                  app.schema/Op :states cursor value
+                page-slot $ use-state bound-states (Map Tag String)
+                  {} $ :page |Cirru/text.cirru.org
+                page $ .unwrap-or
+                  get (.get page-slot) :page
+                  , |Cirru/text.cirru.org
               div
                 {} $ :style $ .merge ui/global ui/fullscreen ui/row
                 list->
@@ -168,9 +158,12 @@
                                   {}
                                     :on-click $ fn (e d!)
                                       fn-type $ Fn respo.schema/RespoEvent
-                                        Fn app.schema/Op $ -> Unit
+                                        Fn app.schema/Op (-> Unit) (:features :io :state)
                                         -> Unit
-                                      d! $ app.schema/Op :states cursor $ {} (:page project-name)
+                                        :features :io :state
+                                      .set! page-slot
+                                        {} $ :page project-name
+                                        , d!
                                     :style $ {} $ :cursor :pointer
                                     :class-name $ str |entry-link $ if (= project-name page) "| is-selected" |
                                   <> project-title
@@ -207,7 +200,6 @@
               quasiquote $ include-text ~full-path
           :schema $ quote $ Macro (Expr String)
             -> $ Expr String
-            :capabilities :fs-read
         'open-link-from-event! $ %{} 'CodeEntry
           :code $ quote $ defn open-link-from-event! (data)
             let
@@ -349,6 +341,7 @@
           |cirru-color :as cirru-color
           |highlight.js :default hljs
           applied-science.js-interop :as j
+          respo.hooks :refer $ bind-states-op use-state
     'app.config $ %{} 'FileEntry
       :defs $ {}
         'cdn? $ %{} 'CodeEntry
