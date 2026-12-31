@@ -192,7 +192,7 @@
           :schema $ quote $ Fn (reel.typed/State app.schema/Op app.schema/Store)
             Fn reel.typed/Control (-> Unit) (:features :io :state)
             -> respo.schema/Component
-            :features :state
+            :features :io :state
         'inline $ %{} 'CodeEntry
           :code $ quote $ defmacro inline (path)
             let
